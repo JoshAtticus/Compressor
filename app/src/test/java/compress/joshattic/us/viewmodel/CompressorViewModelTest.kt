@@ -422,4 +422,21 @@ class CompressorViewModelTest {
         val newViewModel = CompressorViewModel(application)
         assertEquals(compress.joshattic.us.model.VideoPickerMode.GALLERY_APP, newViewModel.uiState.value.videoPickerMode)
     }
+
+    @Test
+    fun testIsUnrecognizedInputFormatError() {
+        val unrecognized = androidx.media3.exoplayer.source.UnrecognizedInputFormatException(
+            "None of the available extractors could read the stream.",
+            android.net.Uri.parse("content://media/external/video/media/1"),
+            com.google.common.collect.ImmutableList.of()
+        )
+        val wrapped = androidx.media3.transformer.ExportException.createForAssetLoader(
+            IllegalStateException("Source error", unrecognized),
+            androidx.media3.transformer.ExportException.ERROR_CODE_IO_UNSPECIFIED
+        )
+
+        assertTrue(viewModel.isUnrecognizedInputFormatError(wrapped))
+        assertFalse(viewModel.isUnrecognizedInputFormatError(IllegalStateException("Other error")))
+        assertFalse(viewModel.isUnrecognizedInputFormatError(null))
+    }
 }
