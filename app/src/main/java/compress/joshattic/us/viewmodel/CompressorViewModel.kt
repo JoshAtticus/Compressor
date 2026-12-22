@@ -28,6 +28,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Presentation
+import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
 import androidx.media3.transformer.AudioEncoderSettings
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultDecoderFactory
@@ -50,6 +51,7 @@ import compress.joshattic.us.model.QualityPresetConfig
 import compress.joshattic.us.model.TargetSizePreset
 import compress.joshattic.us.model.VideoPickerMode
 import compress.joshattic.us.utils.DeleteMediaResult
+import compress.joshattic.us.utils.MediaExtractorAssetLoader
 import compress.joshattic.us.utils.VolumeAudioProcessor
 import compress.joshattic.us.utils.deleteMediaUri
 import compress.joshattic.us.utils.queryFileName
@@ -1451,7 +1453,8 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
         context: Context,
         forcedOutputMimeType: String? = null,
         additionalWarnings: List<String> = emptyList(),
-        allowHevcMuxerFallback: Boolean = true
+        allowHevcMuxerFallback: Boolean = true,
+        useMediaExtractorFallback: Boolean = false
     ): Job = viewModelScope.launch(Dispatchers.Main) {
         val currentState = _uiState.value
         val inputUri = currentState.selectedUri ?: return@launch
@@ -1498,7 +1501,8 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
 
         val videoMimeType = forcedOutputMimeType ?: plan.outputVideoMimeType
 
-        val audioPassthrough = probe.hasAudio &&
+        val audioPassthrough = !useMediaExtractorFallback &&
+            probe.hasAudio &&
             probe.audioMime == MimeTypes.AUDIO_AAC &&
             (probe.aacProfile == -1 ||
                 probe.aacProfile == android.media.MediaCodecInfo.CodecProfileLevel.AACObjectLC) &&
@@ -1585,6 +1589,17 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
             override fun videoNeedsEncoding(): Boolean = primaryEncoderFactory.videoNeedsEncoding()
         }
 
+        val assetLoaderFactory: androidx.media3.transformer.AssetLoader.Factory = if (useMediaExtractorFallback) {
+            MediaExtractorAssetLoader.Factory(context, decoderFactory)
+        } else {
+            androidx.media3.transformer.DefaultAssetLoaderFactory(
+                context,
+                decoderFactory,
+                androidx.media3.common.util.Clock.DEFAULT,
+                null
+            )
+        }
+
         val transformerBuilder = Transformer.Builder(context)
             .setVideoMimeType(videoMimeType)
             .setMaxDelayBetweenMuxerSamplesMs(30_000)
@@ -1593,7 +1608,7 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
                     setAudioMimeType(MimeTypes.AUDIO_AAC)
                 }
             }
-            .setAssetLoaderFactory(androidx.media3.transformer.DefaultAssetLoaderFactory(context, decoderFactory, androidx.media3.common.util.Clock.DEFAULT, null))
+            .setAssetLoaderFactory(assetLoaderFactory)
             .setEncoderFactory(encoderFactory)
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
@@ -1624,6 +1639,21 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
 
                 override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                     val app = getApplication<Application>()
+                    if (!useMediaExtractorFallback && isUnrecognizedInputFormatError(exportException)) {
+                        activeTransformer = null
+                        viewModelScope.launch(Dispatchers.Main) {
+                            _uiState.update { it.copy(isCompressing = false) }
+                            startCompression(
+                                context = context,
+                                forcedOutputMimeType = forcedOutputMimeType,
+                                additionalWarnings = additionalWarnings,
+                                allowHevcMuxerFallback = allowHevcMuxerFallback,
+                                useMediaExtractorFallback = true
+                            )
+                        }
+                        return
+                    }
+
                     val errorLog = exportException.stackTraceToString()
                     val isHevcCsdMuxerFailure = videoMimeType == MimeTypes.VIDEO_H265 &&
                         errorLog.contains("csd-0", ignoreCase = true) &&
@@ -1637,7 +1667,8 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
                                 context = context,
                                 forcedOutputMimeType = MimeTypes.VIDEO_H264,
                                 additionalWarnings = additionalWarnings + app.getString(R.string.warning_codec_fallback_h264),
-                                allowHevcMuxerFallback = false
+                                allowHevcMuxerFallback = false,
+                                useMediaExtractorFallback = useMediaExtractorFallback
                             )
                         }
                         return
@@ -1734,6 +1765,16 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
                 kotlinx.coroutines.delay(200)
             }
         }
+    }
+
+    internal fun isUnrecognizedInputFormatError(throwable: Throwable?): Boolean {
+        var current = throwable
+        repeat(16) {
+            if (current == null) return false
+            if (current is UnrecognizedInputFormatException) return true
+            current = current.cause
+        }
+        return false
     }
 
     internal fun createMediaItemSequence(
