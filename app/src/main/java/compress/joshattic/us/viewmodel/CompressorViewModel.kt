@@ -45,6 +45,7 @@ import compress.joshattic.us.R
 import compress.joshattic.us.model.CompressorUiState
 import compress.joshattic.us.model.FilenameSegment
 import compress.joshattic.us.model.DefaultAudioConfig
+import compress.joshattic.us.model.DefaultPreset
 import compress.joshattic.us.model.DefaultVideoConfig
 import compress.joshattic.us.model.QualityPreset
 import compress.joshattic.us.model.QualityPresetConfig
@@ -113,6 +114,7 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
         private const val PREF_CUSTOM_OUTPUT_TREE_URI = "custom_output_tree_uri"
         private const val PREF_CUSTOM_OUTPUT_FOLDER_NAME = "custom_output_folder_name"
         private const val PREF_DEFAULT_PRESET = "default_quality_preset"
+        private const val TARGET_SIZE_PRESET_PREFIX = "preset:"
         private const val PREF_SAVED_VERSION_CODE = "saved_app_version_code"
         private const val PREF_VIDEO_PICKER_MODE = "video_picker_mode"
         private const val PREF_FILENAME_SEGMENTS = "filename_segments_v2"
@@ -128,14 +130,13 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
         val useMbps = prefs.getBoolean("use_mbps", false)
         val showStorageSaved = prefs.getBoolean("show_storage_saved", true)
         val showTargetSizePreset = prefs.getBoolean("show_target_size_preset", true)
+        val pinTargetSizePresets = prefs.getBoolean("pin_target_size_presets", false)
         val extraSizeCushion = prefs.getBoolean(PREF_EXTRA_SIZE_CUSHION, false)
         val autoSaveSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         val autoSaveToPhotos = autoSaveSupported && prefs.getBoolean("auto_save_photos", true)
         val customOutputTreeUri = prefs.getString(PREF_CUSTOM_OUTPUT_TREE_URI, null)
         val customOutputFolderName = prefs.getString(PREF_CUSTOM_OUTPUT_FOLDER_NAME, null)
-        val defaultPreset = prefs.getString(PREF_DEFAULT_PRESET, null)
-            ?.let { stored -> runCatching { QualityPreset.valueOf(stored) }.getOrNull() }
-            ?: QualityPreset.CUSTOM
+        val defaultPreset = decodeDefaultPreset(prefs.getString(PREF_DEFAULT_PRESET, null))
         val videoPickerMode = prefs.getString(PREF_VIDEO_PICKER_MODE, null)
             ?.let { stored -> runCatching { VideoPickerMode.valueOf(stored) }.getOrNull() }
             ?: if (ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(getApplication())) {
@@ -162,6 +163,7 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
             useMbps = useMbps,
             showStorageSaved = showStorageSaved,
             showTargetSizePreset = showTargetSizePreset,
+            pinTargetSizePresets = pinTargetSizePresets,
             videoPickerMode = videoPickerMode,
             extraSizeCushion = extraSizeCushion,
             autoSaveToPhotos = autoSaveToPhotos,
@@ -485,10 +487,17 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
                 ).autoAdjust(defaultTargetMb)
             }
 
-            val defaultPreset = _uiState.value.defaultPreset
-            if (defaultPreset != QualityPreset.CUSTOM) {
-                applyPreset(defaultPreset)
-            }
+            applyDefaultPreset()
+        }
+    }
+
+    internal fun applyDefaultPreset() {
+        val current = _uiState.value
+        when (val defaultPreset = current.defaultPreset) {
+            is DefaultPreset.Quality -> applyPreset(defaultPreset.preset)
+            is DefaultPreset.TargetSize -> current.defaultTargetSizePreset()
+                ?.let { selectTargetSizePreset(it.sizeMb) }
+            DefaultPreset.None -> Unit
         }
     }
     
@@ -544,9 +553,25 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun setDefaultPreset(preset: QualityPreset) {
-        prefs.edit { putString(PREF_DEFAULT_PRESET, preset.name) }
+    fun setDefaultPreset(preset: DefaultPreset) {
+        prefs.edit { putString(PREF_DEFAULT_PRESET, encodeDefaultPreset(preset)) }
         _uiState.update { it.copy(defaultPreset = preset) }
+    }
+
+    private fun encodeDefaultPreset(preset: DefaultPreset): String = when (preset) {
+        DefaultPreset.None -> QualityPreset.CUSTOM.name
+        is DefaultPreset.Quality -> preset.preset.name
+        is DefaultPreset.TargetSize -> TARGET_SIZE_PRESET_PREFIX + preset.presetId
+    }
+
+    private fun decodeDefaultPreset(stored: String?): DefaultPreset {
+        if (stored.isNullOrBlank()) return DefaultPreset.None
+        if (stored.startsWith(TARGET_SIZE_PRESET_PREFIX)) {
+            val presetId = stored.removePrefix(TARGET_SIZE_PRESET_PREFIX)
+            return if (presetId.isNotBlank()) DefaultPreset.TargetSize(presetId) else DefaultPreset.None
+        }
+        val quality = runCatching { QualityPreset.valueOf(stored) }.getOrNull() ?: QualityPreset.CUSTOM
+        return if (quality == QualityPreset.CUSTOM) DefaultPreset.None else DefaultPreset.Quality(quality)
     }
 
     fun updateHighPresetConfig(config: QualityPresetConfig) {
@@ -572,7 +597,7 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
             highPresetConfig = defaultConfigHigh,
             mediumPresetConfig = defaultConfigMedium,
             lowPresetConfig = defaultConfigLow,
-            defaultPreset = QualityPreset.CUSTOM
+            defaultPreset = DefaultPreset.None
         ) }
         prefs.edit()
             .remove("preset_high")
@@ -1120,6 +1145,14 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
             val newValue = !it.showTargetSizePreset
             prefs.edit { putBoolean("show_target_size_preset", newValue) }
             it.copy(showTargetSizePreset = newValue)
+        }
+    }
+
+    fun togglePinTargetSizePresets() {
+        _uiState.update {
+            val newValue = !it.pinTargetSizePresets
+            prefs.edit { putBoolean("pin_target_size_presets", newValue) }
+            it.copy(pinTargetSizePresets = newValue)
         }
     }
 

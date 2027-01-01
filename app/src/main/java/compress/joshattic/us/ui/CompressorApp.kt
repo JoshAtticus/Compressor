@@ -301,6 +301,7 @@ fun CompressorApp(viewModel: CompressorViewModel) {
                                 onToggleBitrateUnit = { viewModel.toggleBitrateUnit() },
                                 onToggleShowStorageSaved = { viewModel.toggleShowStorageSaved() },
                                 onToggleShowTargetSizePreset = { viewModel.toggleShowTargetSizePreset() },
+                                onTogglePinTargetSizePresets = { viewModel.togglePinTargetSizePresets() },
                                 onSetVideoPickerMode = { viewModel.setVideoPickerMode(it) },
                                 onUpdateFilenameSegments = { viewModel.updateFilenameSegments(it) },
                                 onInsertFilenameTokenAt = { index, key -> viewModel.insertFilenameTokenAt(index, key) },

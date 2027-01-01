@@ -1,7 +1,10 @@
 package compress.joshattic.us
 
 import compress.joshattic.us.model.CompressorUiState
+import compress.joshattic.us.model.DefaultPreset
+import compress.joshattic.us.model.QualityPreset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -380,5 +383,52 @@ class CompressorUiStateTest {
 
         assertTrue(!standardState.targetSizeWarning)
         assertTrue(cushionedState.targetSizeWarning)
+    }
+
+    @Test
+    fun testDefaultTargetSizePreset_resolvesApplicablePreset() {
+        val state = CompressorUiState(
+            defaultPreset = DefaultPreset.TargetSize("discord"),
+            originalSize = 500L * 1024 * 1024
+        )
+
+        assertEquals("discord", state.defaultTargetSizePreset()?.id)
+    }
+
+    @Test
+    fun testDefaultTargetSizePreset_skippedWhenPresetWouldGrowTheVideo() {
+        val state = CompressorUiState(
+            defaultPreset = DefaultPreset.TargetSize("whatsapp"),
+            originalSize = 500L * 1024 * 1024
+        )
+
+        assertNull(state.defaultTargetSizePreset())
+    }
+
+    @Test
+    fun testDefaultTargetSizePreset_skippedWhenPresetWasDeleted() {
+        val state = CompressorUiState(
+            defaultPreset = DefaultPreset.TargetSize("custom_1699999999999"),
+            originalSize = 500L * 1024 * 1024
+        )
+
+        assertNull(state.defaultTargetSizePreset())
+    }
+
+    @Test
+    fun testDefaultTargetSizePreset_skippedWhileOriginalSizeIsUnknown() {
+        val state = CompressorUiState(defaultPreset = DefaultPreset.TargetSize("discord"))
+
+        assertNull(state.defaultTargetSizePreset())
+    }
+
+    @Test
+    fun testDefaultTargetSizePreset_absentForQualityDefault() {
+        val state = CompressorUiState(
+            defaultPreset = DefaultPreset.Quality(QualityPreset.HIGH),
+            originalSize = 500L * 1024 * 1024
+        )
+
+        assertNull(state.defaultTargetSizePreset())
     }
 }

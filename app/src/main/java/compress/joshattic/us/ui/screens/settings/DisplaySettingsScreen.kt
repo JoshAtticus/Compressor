@@ -103,6 +103,7 @@ fun DisplaySettingsScreen(
     onToggleBitrateUnit: () -> Unit,
     onToggleShowStorageSaved: () -> Unit,
     onToggleShowTargetSizePreset: () -> Unit,
+    onTogglePinTargetSizePresets: () -> Unit,
     onSetVideoPickerMode: (VideoPickerMode) -> Unit = {},
     onUpdateFilenameSegments: (List<FilenameSegment>) -> Unit = {},
     onInsertFilenameTokenAt: (Int, String) -> Unit = { _, _ -> },
@@ -1012,6 +1013,48 @@ fun DisplaySettingsScreen(
                                     onToggleShowTargetSizePreset()
                                 }
                             )
+                        }
+
+                        AnimatedVisibility(visible = state.showTargetSizePreset) {
+                            Column {
+                                HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+                                // Pin target size presets above the quality presets
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                            onTogglePinTargetSizePresets()
+                                        }
+                                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(R.string.pin_target_size_presets_title),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = stringResource(R.string.pin_target_size_presets_subtitle),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(16.dp))
+                                    Switch(
+                                        checked = state.pinTargetSizePresets,
+                                        onCheckedChange = {
+                                            haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                            onTogglePinTargetSizePresets()
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }

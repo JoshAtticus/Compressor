@@ -1,6 +1,7 @@
 package compress.joshattic.us.ui.screens.settings
 
 import compress.joshattic.us.model.getLocalizedLabel
+import compress.joshattic.us.model.getLocalizedSize
 import androidx.compose.animation.AnimatedVisibility
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
@@ -62,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compress.joshattic.us.R
 import compress.joshattic.us.model.CompressorUiState
+import compress.joshattic.us.model.DefaultPreset
 import compress.joshattic.us.model.QualityPreset
 import compress.joshattic.us.model.QualityPresetConfig
 import compress.joshattic.us.model.TargetSizePreset
@@ -72,7 +74,7 @@ import java.util.Locale
 fun PresetsSettingsScreen(
     state: CompressorUiState,
     onBack: () -> Unit,
-    onSetDefaultPreset: (QualityPreset) -> Unit,
+    onSetDefaultPreset: (DefaultPreset) -> Unit,
     onUpdateHighPreset: (QualityPresetConfig) -> Unit,
     onUpdateMediumPreset: (QualityPresetConfig) -> Unit,
     onUpdateLowPreset: (QualityPresetConfig) -> Unit,
@@ -260,13 +262,20 @@ fun PresetsSettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(8.dp))
+                    val defaultPresetOptions = buildList {
+                        add(DefaultPreset.None to stringResource(R.string.default_preset_none))
+                        add(DefaultPreset.Quality(QualityPreset.HIGH) to (state.highPresetConfig.label ?: stringResource(R.string.preset_high)))
+                        add(DefaultPreset.Quality(QualityPreset.MEDIUM) to (state.mediumPresetConfig.label ?: stringResource(R.string.preset_medium)))
+                        add(DefaultPreset.Quality(QualityPreset.LOW) to (state.lowPresetConfig.label ?: stringResource(R.string.preset_low)))
+                        state.targetSizePresets.forEach { targetSizePreset ->
+                            add(
+                                DefaultPreset.TargetSize(targetSizePreset.id) to
+                                    "${targetSizePreset.getLocalizedLabel()} • ${targetSizePreset.getLocalizedSize()}"
+                            )
+                        }
+                    }
                     SelectionChipRow(
-                        options = listOf(
-                            QualityPreset.CUSTOM to stringResource(R.string.default_preset_none),
-                            QualityPreset.HIGH to (state.highPresetConfig.label ?: stringResource(R.string.preset_high)),
-                            QualityPreset.MEDIUM to (state.mediumPresetConfig.label ?: stringResource(R.string.preset_medium)),
-                            QualityPreset.LOW to (state.lowPresetConfig.label ?: stringResource(R.string.preset_low))
-                        ),
+                        options = defaultPresetOptions,
                         selected = state.defaultPreset,
                         onSelect = {
                             haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)

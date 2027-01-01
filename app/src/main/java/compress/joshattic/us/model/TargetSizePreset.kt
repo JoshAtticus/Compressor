@@ -25,6 +25,25 @@ private fun defaultLabelForId(id: String): String? = when (id) {
     else -> null
 }
 
+/**
+ * Presets at or above the original size would grow the file, so they are never offered.
+ * An unknown original size offers none: the comparison cannot be made yet.
+ */
+fun TargetSizePreset.isApplicableTo(originalSizeBytes: Long): Boolean =
+    originalSizeBytes > 0L && sizeMb < originalSizeBytes.toFloat() / (1024f * 1024f)
+
+@Composable
+fun TargetSizePreset.getLocalizedSize(): String {
+    val unitGb = stringResource(R.string.unit_gb)
+    val unitMb = stringResource(R.string.unit_mb)
+    val unitKb = stringResource(R.string.unit_kb)
+    return when {
+        sizeMb >= 1024f -> "${(sizeMb / 1024f).toInt()} $unitGb"
+        sizeMb < 1f -> "${(sizeMb * 1024f).toInt()} $unitKb"
+        else -> "${sizeMb.toInt()} $unitMb"
+    }
+}
+
 @Composable
 fun TargetSizePreset.getLocalizedLabel(): String {
     if (isCustom) return label

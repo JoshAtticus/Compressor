@@ -59,6 +59,8 @@ fun rememberSearchableSettings(
     val showStorageSavedSubtitle = stringResource(R.string.show_storage_saved_subtitle)
     val showTargetSizePresetTitle = stringResource(R.string.show_target_size_preset_title)
     val showTargetSizePresetSubtitle = stringResource(R.string.show_target_size_preset_subtitle)
+    val pinTargetSizePresetsTitle = stringResource(R.string.pin_target_size_presets_title)
+    val pinTargetSizePresetsSubtitle = stringResource(R.string.pin_target_size_presets_subtitle)
     val videoPickerTitle = stringResource(R.string.video_picker_setting_title)
     val videoPickerSubtitle = stringResource(R.string.video_picker_setting_subtitle)
 
@@ -97,11 +99,18 @@ fun rememberSearchableSettings(
     val resetToDefault = stringResource(R.string.reset_to_default)
     val defaultPresetTitle = stringResource(R.string.default_preset_title)
     val defaultPresetNone = stringResource(R.string.default_preset_none)
-    val defaultPresetSummary = when (state.defaultPreset) {
-        QualityPreset.HIGH -> state.highPresetConfig.label ?: presetHigh
-        QualityPreset.MEDIUM -> state.mediumPresetConfig.label ?: presetMedium
-        QualityPreset.LOW -> state.lowPresetConfig.label ?: presetLow
-        QualityPreset.CUSTOM -> defaultPresetNone
+    val defaultPresetSummary = when (val preset = state.defaultPreset) {
+        is DefaultPreset.Quality -> when (preset.preset) {
+            QualityPreset.HIGH -> state.highPresetConfig.label ?: presetHigh
+            QualityPreset.MEDIUM -> state.mediumPresetConfig.label ?: presetMedium
+            QualityPreset.LOW -> state.lowPresetConfig.label ?: presetLow
+            QualityPreset.CUSTOM -> defaultPresetNone
+        }
+        is DefaultPreset.TargetSize -> state.targetSizePresets
+            .firstOrNull { it.id == preset.presetId }
+            ?.let { "${it.getLocalizedLabel()} • ${it.getLocalizedSize()}" }
+            ?: defaultPresetNone
+        DefaultPreset.None -> defaultPresetNone
     }
 
     val infoAppName = stringResource(R.string.info_app_name)
@@ -164,6 +173,7 @@ fun rememberSearchableSettings(
         settings.add(SearchableSetting(bitrateUnitMbps, bitrateUnitSubtitle, displayTitle, "display", Icons.Default.Tune, onNavigateToDisplay))
         settings.add(SearchableSetting(showStorageSavedTitle, showStorageSavedSubtitle, displayTitle, "display", Icons.Default.Tune, onNavigateToDisplay))
         settings.add(SearchableSetting(showTargetSizePresetTitle, showTargetSizePresetSubtitle, displayTitle, "display", Icons.Default.Tune, onNavigateToDisplay))
+        settings.add(SearchableSetting(pinTargetSizePresetsTitle, pinTargetSizePresetsSubtitle, displayTitle, "display", Icons.Default.Tune, onNavigateToDisplay))
         settings.add(SearchableSetting(videoPickerTitle, videoPickerSubtitle, displayTitle, "display", Icons.Default.Tune, onNavigateToDisplay))
 
         // 3. Video

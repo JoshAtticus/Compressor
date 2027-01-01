@@ -52,7 +52,7 @@ data class CompressorUiState(
     
     // Configuration
     val activePreset: QualityPreset = QualityPreset.CUSTOM,
-    val defaultPreset: QualityPreset = QualityPreset.CUSTOM,
+    val defaultPreset: DefaultPreset = DefaultPreset.None,
     val targetSizeMb: Float = 10f,
     val useH265: Boolean = true,
     val videoCodec: String = MimeTypes.VIDEO_H265,
@@ -72,6 +72,7 @@ data class CompressorUiState(
     val useMbps: Boolean = false,
     val showStorageSaved: Boolean = true,
     val showTargetSizePreset: Boolean = true,
+    val pinTargetSizePresets: Boolean = false,
     val videoPickerMode: VideoPickerMode = VideoPickerMode.PHOTO_PICKER,
     val autoSaveToPhotos: Boolean = false,
     val customOutputTreeUri: String? = null,
@@ -101,6 +102,12 @@ data class CompressorUiState(
         get() {
             val cushionRatio = if (extraSizeCushion) (0.88f / 0.96f) else 1.0f
             return durationMs > 0 && (targetSizeMb * cushionRatio) < minimumSizeMb
+        }
+
+    /** Target size preset the default preset resolves to for this video, if any. */
+    fun defaultTargetSizePreset(): TargetSizePreset? =
+        (defaultPreset as? DefaultPreset.TargetSize)?.let { preset ->
+            targetSizePresets.firstOrNull { it.id == preset.presetId && it.isApplicableTo(originalSize) }
         }
 
     /** Returns the settings autoAdjust would choose if user locks were released. */
