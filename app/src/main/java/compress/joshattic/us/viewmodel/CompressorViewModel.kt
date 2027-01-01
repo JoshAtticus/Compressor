@@ -571,9 +571,15 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update { it.copy(
             highPresetConfig = defaultConfigHigh,
             mediumPresetConfig = defaultConfigMedium,
-            lowPresetConfig = defaultConfigLow
+            lowPresetConfig = defaultConfigLow,
+            defaultPreset = QualityPreset.CUSTOM
         ) }
-        prefs.edit().remove("preset_high").remove("preset_medium").remove("preset_low").apply()
+        prefs.edit()
+            .remove("preset_high")
+            .remove("preset_medium")
+            .remove("preset_low")
+            .remove(PREF_DEFAULT_PRESET)
+            .apply()
     }
 
     fun addTargetSizePreset(label: String, sizeMb: Float) {
