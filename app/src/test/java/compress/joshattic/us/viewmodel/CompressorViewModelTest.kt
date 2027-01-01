@@ -6,6 +6,7 @@ import androidx.media3.common.MimeTypes
 import androidx.test.core.app.ApplicationProvider
 import compress.joshattic.us.model.CompressorUiState
 import compress.joshattic.us.model.DefaultAudioConfig
+import compress.joshattic.us.model.DefaultPreset
 import compress.joshattic.us.model.DefaultVideoConfig
 import compress.joshattic.us.model.FilenameSegment
 import compress.joshattic.us.model.QualityPreset
@@ -100,29 +101,68 @@ class CompressorViewModelTest {
     }
 
     @Test
-    fun testDefaultPresetDefaultsToCustom() {
-        assertEquals(QualityPreset.CUSTOM, viewModel.uiState.value.defaultPreset)
+    fun testDefaultPresetDefaultsToNone() {
+        assertEquals(DefaultPreset.None, viewModel.uiState.value.defaultPreset)
     }
 
     @Test
     fun testSetDefaultPresetPersists() {
-        viewModel.setDefaultPreset(QualityPreset.MEDIUM)
-        assertEquals(QualityPreset.MEDIUM, viewModel.uiState.value.defaultPreset)
+        viewModel.setDefaultPreset(DefaultPreset.Quality(QualityPreset.MEDIUM))
+        assertEquals(DefaultPreset.Quality(QualityPreset.MEDIUM), viewModel.uiState.value.defaultPreset)
 
         val reloaded = CompressorViewModel(application)
-        assertEquals(QualityPreset.MEDIUM, reloaded.uiState.value.defaultPreset)
+        assertEquals(DefaultPreset.Quality(QualityPreset.MEDIUM), reloaded.uiState.value.defaultPreset)
+    }
+
+    @Test
+    fun testSetTargetSizeDefaultPresetPersists() {
+        viewModel.addTargetSizePreset("Custom test preset", 17f)
+        val preset = viewModel.uiState.value.targetSizePresets.first { it.sizeMb == 17f }
+
+        viewModel.setDefaultPreset(DefaultPreset.TargetSize(preset.id))
+        assertEquals(DefaultPreset.TargetSize(preset.id), viewModel.uiState.value.defaultPreset)
+
+        val reloaded = CompressorViewModel(application)
+        assertEquals(DefaultPreset.TargetSize(preset.id), reloaded.uiState.value.defaultPreset)
     }
 
     @Test
     fun testResetKeepsDefaultPreset() {
-        viewModel.setDefaultPreset(QualityPreset.LOW)
+        viewModel.setDefaultPreset(DefaultPreset.Quality(QualityPreset.LOW))
         viewModel.reset()
-        assertEquals(QualityPreset.LOW, viewModel.uiState.value.defaultPreset)
+        assertEquals(DefaultPreset.Quality(QualityPreset.LOW), viewModel.uiState.value.defaultPreset)
+    }
+
+    @Test
+    fun testPinTargetSizePresetsPersists() {
+        val initial = viewModel.uiState.value.pinTargetSizePresets
+        viewModel.togglePinTargetSizePresets()
+
+        assertEquals(!initial, viewModel.uiState.value.pinTargetSizePresets)
+        assertEquals(!initial, CompressorViewModel(application).uiState.value.pinTargetSizePresets)
+    }
+
+    @Test
+    fun testDefaultQualityPresetAppliesOnSelection() {
+        viewModel.setDefaultPreset(DefaultPreset.Quality(QualityPreset.MEDIUM))
+
+        viewModel.applyDefaultPreset()
+
+        assertEquals(QualityPreset.MEDIUM, viewModel.uiState.value.activePreset)
+    }
+
+    @Test
+    fun testDefaultTargetSizePresetKeepsTargetWhenOriginalSizeIsUnknown() {
+        viewModel.setDefaultPreset(DefaultPreset.TargetSize("discord"))
+
+        viewModel.applyDefaultPreset()
+
+        assertEquals(10f, viewModel.uiState.value.targetSizeMb, 0.01f)
     }
 
     @Test
     fun testResetQualityPresetsClearsDefaultPreset() {
-        viewModel.setDefaultPreset(QualityPreset.LOW)
+        viewModel.setDefaultPreset(DefaultPreset.Quality(QualityPreset.LOW))
         viewModel.updateLowPresetConfig(
             QualityPresetConfig(
                 resolutionShortSide = 540,
@@ -136,12 +176,12 @@ class CompressorViewModelTest {
         viewModel.resetQualityPresets()
 
         val state = viewModel.uiState.value
-        assertEquals(QualityPreset.CUSTOM, state.defaultPreset)
+        assertEquals(DefaultPreset.None, state.defaultPreset)
         assertEquals(720, state.lowPresetConfig.resolutionShortSide)
         assertNull(state.lowPresetConfig.label)
 
         val reloaded = CompressorViewModel(application)
-        assertEquals(QualityPreset.CUSTOM, reloaded.uiState.value.defaultPreset)
+        assertEquals(DefaultPreset.None, reloaded.uiState.value.defaultPreset)
         assertEquals(720, reloaded.uiState.value.lowPresetConfig.resolutionShortSide)
     }
 
@@ -177,9 +217,10 @@ class CompressorViewModelTest {
         viewModel.toggleBitrateUnit()
         viewModel.toggleShowStorageSaved()
         viewModel.toggleShowTargetSizePreset()
+        viewModel.togglePinTargetSizePresets()
         viewModel.toggleAutoSaveToPhotos()
         viewModel.toggleExtraSizeCushion()
-        viewModel.setDefaultPreset(QualityPreset.HIGH)
+        viewModel.setDefaultPreset(DefaultPreset.Quality(QualityPreset.HIGH))
         viewModel.updateHighPresetConfig(
             QualityPresetConfig(
                 resolutionShortSide = 1440,
@@ -241,6 +282,7 @@ class CompressorViewModelTest {
         assertEquals(beforeReset.useMbps, afterReset.useMbps)
         assertEquals(beforeReset.showStorageSaved, afterReset.showStorageSaved)
         assertEquals(beforeReset.showTargetSizePreset, afterReset.showTargetSizePreset)
+        assertEquals(beforeReset.pinTargetSizePresets, afterReset.pinTargetSizePresets)
         assertEquals(beforeReset.extraSizeCushion, afterReset.extraSizeCushion)
         assertEquals(beforeReset.autoSaveToPhotos, afterReset.autoSaveToPhotos)
         assertEquals(beforeReset.customOutputTreeUri, afterReset.customOutputTreeUri)

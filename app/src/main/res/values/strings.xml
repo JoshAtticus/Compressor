@@ -217,6 +217,8 @@
     <string name="show_storage_saved_subtitle">Display total storage space saved at the bottom of main screen</string>
     <string name="show_target_size_preset_title">Show target size preset</string>
     <string name="show_target_size_preset_subtitle">Show quality presets tab during video setup</string>
+    <string name="pin_target_size_presets_title">Pin target size presets</string>
+    <string name="pin_target_size_presets_subtitle">Show target size presets above the quality presets</string>
     
     <string name="placeholder_video_desc">Video compression and codec default options are coming soon in a future update.</string>
     <string name="placeholder_audio_desc">Audio bitrate and channel default options are coming soon in a future update.</string>

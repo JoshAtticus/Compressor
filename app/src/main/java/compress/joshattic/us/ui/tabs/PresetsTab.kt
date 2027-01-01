@@ -1,6 +1,8 @@
 package compress.joshattic.us.ui.tabs
 
 import compress.joshattic.us.model.getLocalizedLabel
+import compress.joshattic.us.model.getLocalizedSize
+import compress.joshattic.us.model.isApplicableTo
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -42,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import compress.joshattic.us.R
 import compress.joshattic.us.model.CompressorUiState
 import compress.joshattic.us.model.QualityPreset
+import compress.joshattic.us.model.TargetSizePreset
 import compress.joshattic.us.utils.ExpressiveSpatialSpring
 import compress.joshattic.us.utils.expressiveScale
 import compress.joshattic.us.viewmodel.CompressorViewModel
@@ -50,7 +53,9 @@ import compress.joshattic.us.viewmodel.CompressorViewModel
 fun PresetsTab(state: CompressorUiState, viewModel: CompressorViewModel) {
     val scrollState = rememberScrollState()
     val haptics = LocalHapticFeedback.current
-    
+    val sizePresets = state.targetSizePresets.filter { it.isApplicableTo(state.originalSize) }
+    val showSizePresets = state.showTargetSizePreset && sizePresets.isNotEmpty()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -58,7 +63,11 @@ fun PresetsTab(state: CompressorUiState, viewModel: CompressorViewModel) {
             .verticalScroll(scrollState)
             .padding(horizontal = 24.dp, vertical = 24.dp)
     ) {
-        
+        if (state.pinTargetSizePresets && showSizePresets) {
+            TargetSizePresetSection(sizePresets, state.targetSizeMb, viewModel)
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+
         Text(
             stringResource(R.string.quality_preset),
             style = MaterialTheme.typography.titleMedium,
@@ -135,60 +144,58 @@ fun PresetsTab(state: CompressorUiState, viewModel: CompressorViewModel) {
             }
         }
         
-        Spacer(modifier = Modifier.height(24.dp))
-
-        val sizePresets = state.targetSizePresets.filter { preset -> 
-            preset.sizeMb < (state.originalSize.toFloat() / (1024f * 1024f))
+        if (showSizePresets && !state.pinTargetSizePresets) {
+            Spacer(modifier = Modifier.height(24.dp))
+            TargetSizePresetSection(sizePresets, state.targetSizeMb, viewModel)
         }
+    }
+}
 
-        if (state.showTargetSizePreset && sizePresets.isNotEmpty()) {
-            Text(
-                stringResource(R.string.target_size_limits),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
+@Composable
+private fun TargetSizePresetSection(
+    presets: List<TargetSizePreset>,
+    selectedSizeMb: Float,
+    viewModel: CompressorViewModel
+) {
+    val haptics = LocalHapticFeedback.current
 
-            Row(
+    Text(
+        stringResource(R.string.target_size_limits),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(bottom = 12.dp)
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        presets.forEach { preset ->
+            val interactionSource = remember { MutableInteractionSource() }
+            FilterChip(
+                selected = selectedSizeMb == preset.sizeMb,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    viewModel.selectTargetSizePreset(preset.sizeMb)
+                },
+                interactionSource = interactionSource,
+                label = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            preset.getLocalizedSize(),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(preset.getLocalizedLabel(), style = MaterialTheme.typography.labelSmall)
+                    }
+                },
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                sizePresets.forEach { preset ->
-                    val interactionSource = remember { MutableInteractionSource() }
-                    FilterChip(
-                        selected = state.targetSizeMb == preset.sizeMb,
-                        onClick = { 
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.selectTargetSizePreset(preset.sizeMb) 
-                        },
-                        interactionSource = interactionSource,
-                        label = { 
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                val unitGb = stringResource(R.string.unit_gb)
-                                val unitMb = stringResource(R.string.unit_mb)
-                                val unitKb = stringResource(R.string.unit_kb)
-                                val formattedSize = when {
-                                    preset.sizeMb >= 1024f -> "${(preset.sizeMb / 1024f).toInt()} $unitGb"
-                                    preset.sizeMb < 1f -> "${(preset.sizeMb * 1024f).toInt()} $unitKb"
-                                    else -> "${preset.sizeMb.toInt()} $unitMb"
-                                }
-                                Text(
-                                    formattedSize, 
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(preset.getLocalizedLabel(), style = MaterialTheme.typography.labelSmall)
-                            }
-                        },
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .expressiveScale(interactionSource)
-                    )
-                }
-            }
+                    .heightIn(min = 48.dp)
+                    .expressiveScale(interactionSource)
+            )
         }
     }
 }
