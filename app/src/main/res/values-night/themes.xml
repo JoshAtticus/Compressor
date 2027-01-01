@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Compressor" parent="android:Theme.Material.NoActionBar" />
+    <!-- Paint the launch window with the app background so no foreign shade shows before the first frame. -->
+    <style name="Theme.Compressor.Base" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
 </resources>

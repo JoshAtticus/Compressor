@@ -8,6 +8,9 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
+    <!-- Launch window colour. Must stay in sync with CompressorLightGreenBackground in Color.kt. -->
+    <color name="window_background">#FFEFF4ED</color>
+
     <!-- App Launcher Icon Gradient Colors (Fallback for Android < 31) -->
     <color name="ic_launcher_gradient_start">#FF16F976</color>
     <color name="ic_launcher_gradient_end">#FF01A848</color>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launch window colour. Must stay in sync with CompressorDarkGreenBackground in Color.kt. -->
+    <color name="window_background">#FF111411</color>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Android 12+ shows a splash screen before the activity. Paint it with the app background and a plain
+         glyph; the default is the launcher icon, whose green tile is blown up over the whole window. -->
+    <style name="Theme.Compressor" parent="Theme.Compressor.Base">
+        <item name="android:windowSplashScreenBackground">@color/window_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>
