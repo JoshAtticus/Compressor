@@ -121,6 +121,31 @@ class CompressorViewModelTest {
     }
 
     @Test
+    fun testResetQualityPresetsClearsDefaultPreset() {
+        viewModel.setDefaultPreset(QualityPreset.LOW)
+        viewModel.updateLowPresetConfig(
+            QualityPresetConfig(
+                resolutionShortSide = 540,
+                targetFps = 24,
+                sizeRatio = 0.18f,
+                audioBitrate = 96_000,
+                label = "Custom Low"
+            )
+        )
+
+        viewModel.resetQualityPresets()
+
+        val state = viewModel.uiState.value
+        assertEquals(QualityPreset.CUSTOM, state.defaultPreset)
+        assertEquals(720, state.lowPresetConfig.resolutionShortSide)
+        assertNull(state.lowPresetConfig.label)
+
+        val reloaded = CompressorViewModel(application)
+        assertEquals(QualityPreset.CUSTOM, reloaded.uiState.value.defaultPreset)
+        assertEquals(720, reloaded.uiState.value.lowPresetConfig.resolutionShortSide)
+    }
+
+    @Test
     fun testResetKeepsFilenamePattern() {
         val pattern = listOf(
             FilenameSegment.Token("original_name"),
