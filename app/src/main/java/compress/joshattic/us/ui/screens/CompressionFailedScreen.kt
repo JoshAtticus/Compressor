@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import compress.joshattic.us.R
 import compress.joshattic.us.model.CompressorUiState
+import compress.joshattic.us.utils.BuggyReport
 import compress.joshattic.us.utils.scaleOnPress
 
 @Composable
@@ -122,11 +123,11 @@ fun CompressionFailedScreen(state: CompressorUiState, onBack: () -> Unit, onSave
                     TextButton(
                         onClick = {
                             haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                            uriHandler.openUri("https://github.com/JoshAtticus/Compressor/issues")
+                            uriHandler.openUri(BuggyReport.buildUrl(state, context))
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(stringResource(R.string.open_issue_tracker), fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.send_bug_report), fontWeight = FontWeight.Bold)
                     }
                 }
             },

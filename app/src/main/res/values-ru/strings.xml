@@ -118,7 +118,7 @@
     <string name="report_error">Сообщить об ошибке</string>
     <string name="error_details">Детали ошибки</string>
     <string name="copy_logs">Скопировать логи</string>
-    <string name="open_issue_tracker">Открыть трекер ошибок</string>
+    <string name="send_bug_report">Отправить отчёт об ошибке</string>
     <string name="view_on_github">Посмотреть на GitHub</string>
     <string name="buy_me_a_coffee">Купить мне кофе</string>
     <string name="open_source_licenses">Лицензии открытого кода</string>
